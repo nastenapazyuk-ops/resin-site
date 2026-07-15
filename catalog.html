@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Каталог — Фактура</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+    <header class="header">
+        <div class="container header__inner">
+            <a href="index.html" class="logo">✦ Фактура</a>
+            <nav>
+                <a href="index.html#works">Работы</a>
+                <a href="catalog.html" class="active">Каталог</a>
+                <a href="index.html#about">О нас</a>
+                <a href="index.html#contact">Контакты</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="catalog-hero">
+        <div class="container">
+            <h1>Каталог изделий</h1>
+            <p>Каждое изделие создается на заказ — от заливки до финальной полировки</p>
+        </div>
+    </section>
+
+    <section class="catalog">
+        <div class="container" id="catalog-container">
+            <!-- Сюда загружаются товары -->
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p>© 2026 Фактура — изделия из дерева и эпоксидной смолы</p>
+        </div>
+    </footer>
+
+    <script>
+        // ===== ЗАГРУЗКА ТОВАРОВ ИЗ localStorage =====
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+
+        // ===== ФУНКЦИЯ ОТОБРАЖЕНИЯ =====
+        function renderCatalog() {
+            const container = document.getElementById('catalog-container');
+            if (!container) return;
+
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center;padding:60px 20px;color:#6b4f3a;">
+                        <h2 style="font-family:'Playfair Display',serif;">Каталог пуст!</h2>
+                        <p style="opacity:0.7;">В скором времени мы добавим товары</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = products.map((product, index) => {
+                // Собираем все фото в массив (главное + дополнительные)
+                let allImages = [];
+                if (product.mainImage) allImages.push(product.mainImage);
+                if (product.extraImages) {
+                    const extras = product.extraImages.split(',').map(s => s.trim()).filter(s => s);
+                    allImages = allImages.concat(extras);
+                }
+
+                // Если нет ни одного фото — используем заглушку
+                if (allImages.length === 0) {
+                    allImages = ['images/placeholder.jpg'];
+                }
+
+                let thumbsHtml = allImages.map((src, i) => `
+                    <div class="thumb ${i === 0 ? 'active' : ''}" onclick="changeMainImage(${index}, '${src}')">
+                        <img src="${src}" alt="Фото" onerror="this.src='images/placeholder.jpg'" />
+                    </div>
+                `).join('');
+
+                if (product.video) {
+                    thumbsHtml += `
+                        <div class="thumb video-thumb" onclick="playVideo(${index}, '${product.video}', '${allImages[0]}')">
+                            <img src="${allImages[0]}" alt="Видео" onerror="this.src='images/placeholder.jpg'" />
+                            <span class="play-icon">▶</span>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="product-card">
+                        <div class="product__gallery">
+                            <div class="gallery-main">
+                                <img id="main-img-${index}" src="${allImages[0]}" alt="${product.name}" onerror="this.src='images/placeholder.jpg'" />
+                            </div>
+                            <div class="gallery-thumbs">
+                                ${thumbsHtml}
+                            </div>
+                        </div>
+                        <div class="product__info">
+                            <h2>${product.name || 'Без названия'}</h2>
+                            <div class="product__meta">
+                                <span class="product__price">${product.price || '0'} ₽</span>
+                                <span class="product__badge">${product.inStock ? 'В наличии' : 'Под заказ'}</span>
+                                <span class="product__badge" style="background:#ddd;color:#2c1810;">${product.category || 'Без категории'}</span>
+                            </div>
+                            <div class="product__specs">
+                                <div><strong>Характеристики:</strong> ${product.specs || 'Не указаны'}</div>
+                            </div>
+                            <div class="product__description">
+                                <p>${product.description || 'Описание отсутствует'}</p>
+                            </div>
+                            <a href="index.html#contact" class="btn">Заказать</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ===== ПЕРЕКЛЮЧЕНИЕ ФОТО =====
+        window.changeMainImage = function(index, src) {
+            const img = document.getElementById(`main-img-${index}`);
+            if (img) {
+                img.src = src;
+                const gallery = img.closest('.product__gallery');
+                gallery.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+                const thumbs = gallery.querySelectorAll('.thumb');
+                thumbs.forEach(t => {
+                    const imgSrc = t.querySelector('img')?.src;
+                    if (imgSrc && imgSrc.includes(src)) {
+                        t.classList.add('active');
+                    }
+                });
+            }
+        };
+
+        // ===== ВОСПРОИЗВЕДЕНИЕ ВИДЕО =====
+        window.playVideo = function(index, src, poster) {
+            const gallery = document.querySelectorAll('.product__gallery')[index];
+            const mainDiv = gallery.querySelector('.gallery-main');
+            mainDiv.innerHTML = `
+                <video controls autoplay style="width:100%;height:400px;object-fit:cover;border-radius:16px;background:#000;">
+                    <source src="${src}" type="video/mp4">
+                    Ваш браузер не поддерживает видео
+                </video>
+            `;
+            gallery.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+        };
+
+        renderCatalog();
+    </script>
+
+</body>
+</html>
